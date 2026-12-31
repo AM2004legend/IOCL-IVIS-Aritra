@@ -55,7 +55,7 @@ IVIS is a local Python software prototype for industrial vehicle monitoring. V1 
 - [ ] P4 Plate detector + OCR bake-off (partial: provenance pinned, normalization, temporal vote, SHA256 frozen-crop manifest, OCR evaluator & lazy adapters verified; **real 200-crop Indian plate bake-off NOT RUN** — awaiting labelled crops & isolated OCR venvs)
 - [ ] P5 Static camera speed (partial: homography, held-out reprojection, ground-contact trajectory speed, MAD outlier rejection, direction, virtual-gate cross-check verified on synthetic geometry; **independent ground-truth speed comparison NOT RUN** — remains experimental)
 - [x] P6 Sensor replay + association (PASS — 2026-12-31: CSV/JSONL replay readers, `is_simulated=True`, forbidden `track_id` guard, conservative aim-region/range/direction/target-lock association verified)
-- [ ] P7 Events + SQLite + evidence
+- [x] P7 Events + SQLite + evidence (PASS — 2026-12-31: migrations, FK orphan guard, duplicate ID guard, CHECK constraints, immutable `LocalEvidenceStore`, `EventService`, JSON/CSV exports verified)
 - [ ] P8 Streamlit + E2E integration
 - [ ] P9 Release report + reproducible handover
 
@@ -69,6 +69,31 @@ Do not tick a phase until its documented exit gate passes and test evidence is l
 4. At session end, update this file with actual phase, commit, tests, metrics, blockers and next action.
 
 ## Latest session update
+
+```text
+Date/time: 2026-12-31 10:53 IST
+Agent/model: Antigravity (Gemini Helium)
+Git commit: Not initialized (no .git directory in workspace)
+Phase worked on: P7 — Events, SQLite and evidence storage
+Files changed:
+  - Added src/ivis/storage/evidence.py, sqlite_repo.py
+  - Updated src/ivis/storage/__init__.py
+  - Added src/ivis/events/service.py
+  - Updated src/ivis/events/__init__.py
+  - Added tests/test_events_and_storage_p7.py
+Commands/tests run:
+  - .\.venv\Scripts\pytest.exe tests/test_events_and_storage_p7.py -v
+  - .\.venv\Scripts\ruff.exe check src tests
+Results and metrics:
+  - test_events_and_storage_p7.py: 3 passed in 0.43s; ruff: All checks passed!
+  - Verified: schema migration v1, session/event CRUD, review status update, FK orphan rejection, duplicate event_id rejection, missing evidence rejection, immutable overwrite block, path-traversal guard, JSON/CSV export preserving is_simulated and plate_text_raw, conservative violation rule
+Known failures/blockers: None for P7.
+Docs updated: README.md, docs/HANDOVER.md, docs/CHANGELOG.md
+Gate status: PASS
+Exact next action: Proceed to P8 (Streamlit local dashboard + thin service layer + E2E integration tests).
+```
+
+## Previous session update
 
 ```text
 Date/time: 2026-12-31 10:51 IST

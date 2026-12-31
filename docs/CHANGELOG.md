@@ -2,6 +2,13 @@
 
 All notable project and model changes are recorded here. Keep entries newest first.
 
+## 2026-12-31 — P7 Events, SQLite and evidence storage (PASS)
+
+- Implemented `src/ivis/storage/evidence.py` (`LocalEvidenceStore` with content-hashed unique relative paths, overwrite refusal, and traversal guards).
+- Implemented `src/ivis/storage/sqlite_repo.py` (`SQLiteEventRepository` with schema migration v1, `sessions` + `vehicle_events` tables, foreign keys, CHECK constraints, duplicate ID & orphan prevention).
+- Implemented `src/ivis/events/service.py` (`EventService` with conservative `evaluate_violation`, evidence existence verification, JSON/CSV export preserving `is_simulated` and raw OCR).
+- Added `tests/test_events_and_storage_p7.py` (`3 passed in 0.43s`, `ruff` clean).
+
 ## 2026-12-31 — P6 Fixed radar & handheld LiDAR replay + conservative association (PASS)
 
 - Implemented `src/ivis/speed/replay.py` (`FixedRadarReplayProvider`, `HandheldLidarReplayProvider`) with CSV/JSONL `schema_version="1.0"` validation, unit conversion (`km/h`, `m/s`, `mph`), UTC→`video_time_ms` alignment, forbidden `track_id` guard, and mandatory `is_simulated=True`.

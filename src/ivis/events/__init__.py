@@ -1,1 +1,5 @@
-"""Event orchestration and validation engine (planned for P7)."""
+"""Event engine exports (P7: EventService and violation rule)."""
+
+from ivis.events.service import EventService, evaluate_violation
+
+__all__ = ["EventService", "evaluate_violation"]

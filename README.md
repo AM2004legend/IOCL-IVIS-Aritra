@@ -17,7 +17,7 @@ Follow `AGENTS.md` and `docs/IMPLEMENTATION_PLAN.md` strictly: `P0 → P1 → P2
 | P4 | Plate detector + Awiros vs FastPlateOCR bake-off | Framework ready (`58/58 pytest`); awaiting frozen 200-crop Indian plate set |
 | P5 | Calibrated static-camera speed (experimental) | Synthetic geometry `PASS` (`62/62 pytest`); awaiting independent GT footage |
 | P6 | Radar/LiDAR replay & conservative association | **PASS** (`64/64 pytest`, ruff clean) |
-| P7 | Events, SQLite & evidence store | Pending |
+| P7 | Events, SQLite & evidence store | **PASS** (`67/67 pytest`, ruff clean) |
 | P8 | Streamlit UI & end-to-end integration | Pending |
 | P9 | Release hardening & handover | Pending |
 
