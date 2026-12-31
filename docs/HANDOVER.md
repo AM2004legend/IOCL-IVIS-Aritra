@@ -53,8 +53,8 @@ IVIS is a local Python software prototype for industrial vehicle monitoring. V1 
 - [ ] P2 DAMO vehicle detection (partial: real checkpoint CPU load, SHA256, licences, class map & latency/RAM baseline verified; **labelled real-footage evaluation NOT RUN** — no sample road/plant clip in `data/raw/` yet)
 - [x] P3 ByteTrack (PASS on synthetic scenarios & contracts — 2026-12-31: 53/53 pytest; real-clip qualitative/IDF1 eval pending footage in `data/raw/`)
 - [ ] P4 Plate detector + OCR bake-off (partial: provenance pinned, normalization, temporal vote, SHA256 frozen-crop manifest, OCR evaluator & lazy adapters verified; **real 200-crop Indian plate bake-off NOT RUN** — awaiting labelled crops & isolated OCR venvs)
-- [ ] P5 Static camera speed
-- [ ] P6 Sensor replay + association
+- [ ] P5 Static camera speed (partial: homography, held-out reprojection, ground-contact trajectory speed, MAD outlier rejection, direction, virtual-gate cross-check verified on synthetic geometry; **independent ground-truth speed comparison NOT RUN** — remains experimental)
+- [x] P6 Sensor replay + association (PASS — 2026-12-31: CSV/JSONL replay readers, `is_simulated=True`, forbidden `track_id` guard, conservative aim-region/range/direction/target-lock association verified)
 - [ ] P7 Events + SQLite + evidence
 - [ ] P8 Streamlit + E2E integration
 - [ ] P9 Release report + reproducible handover
@@ -69,6 +69,54 @@ Do not tick a phase until its documented exit gate passes and test evidence is l
 4. At session end, update this file with actual phase, commit, tests, metrics, blockers and next action.
 
 ## Latest session update
+
+```text
+Date/time: 2026-12-31 10:51 IST
+Agent/model: Antigravity (Gemini Helium)
+Git commit: Not initialized (no .git directory in workspace)
+Phase worked on: P6 — Fixed radar and handheld LiDAR replay + conservative association
+Files changed:
+  - Added src/ivis/speed/replay.py
+  - Updated src/ivis/speed/__init__.py
+  - Added src/ivis/association/associator.py
+  - Updated src/ivis/association/__init__.py
+  - Added tests/test_replay_and_association_p6.py
+Commands/tests run:
+  - .\.venv\Scripts\pytest.exe tests/test_replay_and_association_p6.py -v
+  - .\.venv\Scripts\ruff.exe check src tests
+Results and metrics:
+  - test_replay_and_association_p6.py: 2 passed in 0.59s; ruff: All checks passed!
+  - Verified: JSONL/CSV schema_version="1.0", m/s -> km/h conversion, UTC -> video_time_ms offset, forbidden track_id rejection, mandatory is_simulated=True, single target CONFIRMED, no target UNCONFIRMED, two targets REVIEW_REQUIRED, timing offset, target_lock=False, direction mismatch, range mismatch (RoadPlaneCalibration), missing/invalid calibration
+Known failures/blockers: None for P6. (Real footage evals for P2/P3/P4/P5 remain open pending lawful clips/crops.)
+Docs updated: README.md, docs/HANDOVER.md, docs/CHANGELOG.md
+Gate status: PASS
+Exact next action: Proceed to P7 (EventService, SQLite migrations & repository, immutable EvidenceStore, JSON/CSV export).
+```
+
+## Previous session update
+
+```text
+Date/time: 2026-12-31 10:49 IST
+Agent/model: Antigravity (Gemini Helium)
+Git commit: Not initialized (no .git directory in workspace)
+Phase worked on: P5 — Static camera speed (experimental)
+Files changed:
+  - Added src/ivis/speed/calibration.py, static_video.py
+  - Updated src/ivis/speed/__init__.py
+  - Added tests/test_speed_p5.py
+Commands/tests run:
+  - .\.venv\Scripts\pytest.exe tests/test_speed_p5.py -v
+  - .\.venv\Scripts\ruff.exe check src tests
+Results and metrics:
+  - test_speed_p5.py: 4 passed in 0.53s (round-trip reprojection < 1e-4 m, 36.0 km/h approaching with outlier, 18.0 km/h receding, missing ground_contact_point_xy skipped, collinear/<4 points rejected, virtual gate cross-check verified)
+Known failures/blockers:
+  - Independent ground-truth speed validation on real surveyed road footage is NOT RUN yet; StaticVideoSpeedProvider remains experimental.
+Docs updated: README.md, docs/HANDOVER.md, docs/CHANGELOG.md
+Gate status: PASS (geometry/time unit tests); independent GT report NOT RUN
+Exact next action: Proceed to P6 (fixed radar & handheld LiDAR replay readers + conservative measurement-to-track association).
+```
+
+## Previous session update
 
 ```text
 Date/time: 2026-12-31 10:45 IST

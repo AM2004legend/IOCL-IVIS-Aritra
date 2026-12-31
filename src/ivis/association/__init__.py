@@ -1,1 +1,5 @@
-"""Time/spatial sensor-to-track association engine (planned for P6)."""
+"""Sensor-to-track association engine (P6)."""
+
+from ivis.association.associator import ConservativeAssociator
+
+__all__ = ["ConservativeAssociator"]

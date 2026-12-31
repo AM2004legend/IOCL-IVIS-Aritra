@@ -110,7 +110,8 @@ def test_known_speed_approaching_receding_and_outlier_robustness() -> None:
         for f in range(8)
     ]
 
-    results = provider.get_measurements("sess-speed", obs_approaching + obs_receding + obs_no_contact)
+    all_obs = obs_approaching + obs_receding + obs_no_contact
+    results = provider.get_measurements("sess-speed", all_obs)
     assert len(results) == 2
     by_id = {m.measurement_id: m for m in results}
 

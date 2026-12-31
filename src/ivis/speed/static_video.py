@@ -142,7 +142,9 @@ class StaticVideoSpeedProvider:
             if speed_kmh > self.max_plausible_speed_kmh:
                 continue
 
-            mid_time_s = float(0.5 * (obs_list[0].timestamp_seconds + obs_list[-1].timestamp_seconds))
+            mid_time_s = float(
+                0.5 * (obs_list[0].timestamp_seconds + obs_list[-1].timestamp_seconds)
+            )
             mean_range_m = float(np.mean(np.linalg.norm(world_pts, axis=1)))
             measurements.append(
                 SpeedMeasurement(

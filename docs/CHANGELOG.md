@@ -2,6 +2,18 @@
 
 All notable project and model changes are recorded here. Keep entries newest first.
 
+## 2026-12-31 — P6 Fixed radar & handheld LiDAR replay + conservative association (PASS)
+
+- Implemented `src/ivis/speed/replay.py` (`FixedRadarReplayProvider`, `HandheldLidarReplayProvider`) with CSV/JSONL `schema_version="1.0"` validation, unit conversion (`km/h`, `m/s`, `mph`), UTC→`video_time_ms` alignment, forbidden `track_id` guard, and mandatory `is_simulated=True`.
+- Implemented `src/ivis/association/associator.py` (`ConservativeAssociator`) enforcing time window, calibrated aim region/boresight, range, direction, and `target_lock_status` gating (0 candidates → `UNCONFIRMED`, 1 → `CONFIRMED`, 2+ → `REVIEW_REQUIRED`).
+- Added `tests/test_replay_and_association_p6.py` (`2 passed in 0.59s`, `ruff` clean).
+
+## 2026-12-31 — P5 Static camera speed (experimental; synthetic geometry PASS)
+
+- Implemented `src/ivis/speed/calibration.py` (`RoadPlaneCalibration` with `cv2.findHomography`, non-collinearity/singularity checks, held-out reprojection validation, round-trip transforms).
+- Implemented `src/ivis/speed/static_video.py` (`StaticVideoSpeedProvider` using `ground_contact_point_xy` only, MAD-filtered trajectory slope, `m/s → km/h`, direction inference, `estimate_gate_speed_kmh` cross-check).
+- Added `tests/test_speed_p5.py` (`4 passed in 0.53s`). Independent real-world ground-truth speed validation remains pending.
+
 ## 2026-12-31 — P4 Plate detection and OCR bake-off (harness & provenance ready; real bake-off pending)
 
 - Verified and pinned `Awiros/anpr-ocr` (`eadbc5ae...`, Apache-2.0, `model.safetensors` 149.4 MB), `ankandrew/open-image-models` (`f22000e0...`, MIT code), and `ankandrew/fast-plate-ocr` (`ff341b6c...`, MIT code) in `config/model_registry.json`.
