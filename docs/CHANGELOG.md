@@ -2,6 +2,12 @@
 
 All notable project and model changes are recorded here. Keep entries newest first.
 
+## 2026-12-31 — P9 Release hardening and technical report (PASS)
+
+- Ran full verification suite: `69 passed in 16.18s` (0 warnings) and `ruff check src tests` clean.
+- Froze exact environment package versions to `benchmarks/p9_release/requirements-freeze.txt`.
+- Published `docs/RELEASE_REPORT.md` documenting verified phases, pinned revisions/SHA256s/licences, CPU baseline metrics, honest open real-data evaluations (P2–P5), known limitations, and reproducible setup/launch commands.
+
 ## 2026-12-31 — P8 Streamlit dashboard and E2E integration (PASS)
 
 - Installed `streamlit 1.69.0` via `ui` extra.

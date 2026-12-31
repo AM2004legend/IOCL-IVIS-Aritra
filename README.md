@@ -19,7 +19,7 @@ Follow `AGENTS.md` and `docs/IMPLEMENTATION_PLAN.md` strictly: `P0 → P1 → P2
 | P6 | Radar/LiDAR replay & conservative association | **PASS** (`64/64 pytest`, ruff clean) |
 | P7 | Events, SQLite & evidence store | **PASS** (`67/67 pytest`, ruff clean) |
 | P8 | Streamlit UI & end-to-end integration | **PASS** (`69/69 pytest`, `streamlit 1.69.0`, ruff clean) |
-| P9 | Release hardening & handover | Pending |
+| P9 | Release hardening & handover | **PASS** — see `docs/RELEASE_REPORT.md` (`69/69 pytest`, ruff clean) |
 
 ## Target Environment
 

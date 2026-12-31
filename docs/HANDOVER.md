@@ -1,8 +1,8 @@
 # IVIS handover — read this first when switching agents/models
 
 **Last updated:** 2026-12-31  
-**Project status:** P0 & P1 `PASS`; P2 runtime verified (real-footage eval open); P3 ByteTrack contract/scenario verified (`53/53 pytest`, real-clip eval open).  
-**Current phase:** P3 passed on synthetic scenarios; ready for P4 (plate detector + OCR bake-off) or real-footage eval when clips are placed in `data/raw/`.  
+**Project status:** V1 software prototype complete across P0–P9 (`69/69 pytest`, `ruff` clean); real-footage/real-crop accuracy evaluations recorded honestly as open in `docs/RELEASE_REPORT.md`.  
+**Current phase:** P9 complete — ready for real sample footage ingestion and isolated OCR bake-off runs.  
 **Latest verified git commit:** Not initialized (workspace is not yet a git repository).
 
 ## One-paragraph project context
@@ -57,7 +57,7 @@ IVIS is a local Python software prototype for industrial vehicle monitoring. V1 
 - [x] P6 Sensor replay + association (PASS — 2026-12-31: CSV/JSONL replay readers, `is_simulated=True`, forbidden `track_id` guard, conservative aim-region/range/direction/target-lock association verified)
 - [x] P7 Events + SQLite + evidence (PASS — 2026-12-31: migrations, FK orphan guard, duplicate ID guard, CHECK constraints, immutable `LocalEvidenceStore`, `EventService`, JSON/CSV exports verified)
 - [x] P8 Streamlit + E2E integration (PASS — 2026-12-31: thin `DashboardService` + Streamlit app, full synthetic E2E pipeline test, empty state, simulation banner & review workflow verified)
-- [ ] P9 Release report + reproducible handover
+- [x] P9 Release report + reproducible handover (PASS — 2026-12-31: `69/69 pytest` in 16.18s, `ruff` clean, `benchmarks/p9_release/requirements-freeze.txt`, `docs/RELEASE_REPORT.md`)
 
 Do not tick a phase until its documented exit gate passes and test evidence is linked.
 
@@ -69,6 +69,33 @@ Do not tick a phase until its documented exit gate passes and test evidence is l
 4. At session end, update this file with actual phase, commit, tests, metrics, blockers and next action.
 
 ## Latest session update
+
+```text
+Date/time: 2026-12-31 10:58 IST
+Agent/model: Antigravity (Gemini Helium)
+Git commit: Not initialized (no .git directory in workspace)
+Phase worked on: P9 — Release hardening and technical report
+Files changed:
+  - Added benchmarks/p9_release/requirements-freeze.txt
+  - Added docs/RELEASE_REPORT.md
+  - Updated README.md, docs/HANDOVER.md, docs/CHANGELOG.md
+Commands/tests run:
+  - .\.venv\Scripts\python.exe -m pip freeze > benchmarks/p9_release/requirements-freeze.txt
+  - .\.venv\Scripts\pytest.exe -v
+  - .\.venv\Scripts\ruff.exe check src tests
+Results and metrics:
+  - Full suite: 69 passed in 16.18s (0 failed, 0 warnings)
+  - ruff: All checks passed!
+  - P2 CPU baseline preserved in benchmarks/p2_damo_yolo_t_cpu_baseline/benchmark.json (0.86s load, 255.81ms mean / 3.91 FPS, 422 MB RSS)
+Known failures/blockers:
+  - Real-data evaluations for P2 (footage detection AP/P/R), P3 (real-clip IDF1), P4 (200-crop Indian plate OCR bake-off), and P5 (independent speed GT) remain NOT RUN pending lawful sample data.
+  - Workspace is not yet a git repository.
+Docs updated: docs/RELEASE_REPORT.md, README.md, docs/HANDOVER.md, docs/CHANGELOG.md
+Gate status: PASS
+Exact next action: Initialize git if desired, add lawful sample footage/plate crops into data/raw/, run P2–P5 real-data evaluations, and launch Streamlit (`.\.venv\Scripts\streamlit.exe run src/ivis/ui/app.py`).
+```
+
+## Previous session update
 
 ```text
 Date/time: 2026-12-31 10:56 IST
