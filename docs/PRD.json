@@ -1,0 +1,458 @@
+{
+  "document_type": "IVIS_PRODUCT_REQUIREMENTS_AND_AGENT_EXECUTION_SPEC",
+  "schema_version": "1.0.0",
+  "project": {
+    "name": "IVIS",
+    "full_name": "Industrial Vehicle Intelligence System",
+    "release": "V1_SOFTWARE_PROTOTYPE",
+    "status": "PLANNING_AND_IMPLEMENTATION_READY",
+    "one_line_summary": "A local, video-first software prototype that detects and tracks vehicles, reads Indian registration plates, ingests interchangeable speed measurements, associates measurements with vehicles, and stores reviewable evidence-backed events.",
+    "operating_context": "Industrial-facility roads, with a future target environment similar to a refinery or large plant. V1 uses lawful sample/recorded footage and simulated sensor readings only.",
+    "product_principle": "Computer vision identifies and tracks vehicles; speed is measured by a defined speed provider. Never claim that an object detector directly measures real-world speed."
+  },
+  "owner_context": {
+    "developer_profile": "BTech CSBS student; building and validating a software prototype before physical hardware integration.",
+    "development_machine": {
+      "os": "Windows 11 (confirm exact OS build at setup)",
+      "cpu": "AMD Ryzen 7 7730U, 8 cores / 16 threads",
+      "ram_installed_gb": 16,
+      "gpu": "Integrated AMD Radeon graphics",
+      "cuda": false,
+      "execution_policy": "CPU-first. Do not configure CUDA or assume AMD GPU acceleration. Benchmark actual CPU throughput and RAM use on this machine."
+    }
+  },
+  "goals": [
+    "Accept recorded video clips and decode frames with trustworthy presentation timestamps.",
+    "Detect relevant vehicle classes using the UVH-26 DAMO-YOLO-T checkpoint as the initial candidate, subject to environment, class-map and licence checks.",
+    "Track vehicles across frames and assign stable per-session track IDs.",
+    "Detect/crop number plates using a separately evaluated plate detector.",
+    "Run Awiros Indian ANPR OCR and FastPlateOCR as competing OCR adapters on identical plate crops and compare them fairly.",
+    "Aggregate OCR observations per vehicle using confidence-aware temporal voting and allow abstention/UNKNOWN.",
+    "Provide one stable speed-provider interface with camera-derived, fixed-radar-replay and handheld-LiDAR-replay implementations.",
+    "Estimate speed from calibrated static-camera video only when a valid road-plane calibration and trustworthy timestamps are available.",
+    "Associate speed measurements with vehicle tracks using timestamps and spatial/sensor geometry; flag ambiguous associations for review.",
+    "Create evidence-backed vehicle events, persist them in SQLite, and display them in a local Streamlit dashboard.",
+    "Produce repeatable benchmarks, test reports, model provenance records and handover documentation."
+  ],
+  "non_goals_v1": [
+    "No live CCTV/ONVIF ingest in the first release.",
+    "No physical radar or LiDAR connection in V1; use timestamped replay files only.",
+    "No moving-operator handheld-camera speed estimation.",
+    "No fines, challans, automated penalties or enforcement-grade claims.",
+    "No production deployment inside hazardous/classified plant zones.",
+    "No plant network, access-control, ERP or enterprise integration.",
+    "No multi-camera distributed architecture, microservices, Kubernetes, Kafka, Redis or cloud deployment.",
+    "No React frontend, FastAPI service or PostgreSQL in V1 unless a documented requirement proves one is necessary.",
+    "No training/fine-tuning of the selected detectors/OCR models until a baseline evaluation proves it necessary and data/licence checks are complete."
+  ],
+  "fixed_architecture": {
+    "style": "Single-process modular monolith",
+    "runtime": "One local Python application. Internal modules communicate through typed Python interfaces and versioned data contracts, not network services.",
+    "language": "Python 3.12 preferred; fall back to Python 3.11 only if a required dependency is not reliably supported on 3.12. Document the reason and pin the chosen version.",
+    "video": "PyAV for decode and presentation timestamps (PTS); OpenCV for image operations, calibration and geometry.",
+    "vehicle_detection": "DAMO-YOLO-T from IISc AIM UVH-26 is the initial selected candidate. It is not considered validated until Stage 2 passes. Preserve a detector adapter so a model can be replaced without changing downstream modules.",
+    "tracking": "ByteTrack for the fixed-camera V1 path. Keep a tracker interface; BoT-SORT is a future/optional moving-camera candidate, not a second V1 pipeline.",
+    "plate_detection": "A dedicated plate detector, independent from the vehicle detector. Initial candidate: Open Image Models / YOLOv9-t-384 license-plate model or another provenance-verified option. Exact checkpoint must be recorded and benchmarked before selection.",
+    "ocr": "Two interchangeable OCR adapters: Awiros Indian ANPR OCR and FastPlateOCR. Run a bake-off on exactly the same frozen plate-crop test set. No default winner before results.",
+    "speed": "Stable SpeedProvider interface with StaticVideoSpeedProvider, FixedRadarReplayProvider and HandheldLidarReplayProvider. Replay providers are simulated; future physical providers implement the same interface.",
+    "association": "One shared association engine consuming normalized sensor measurements, video timestamps, tracked vehicle positions and calibration/aiming geometry. Do not create a separate perception/event pipeline for handheld mode.",
+    "database": "SQLite for V1 event metadata; local evidence directory for images and derived artifacts.",
+    "ui": "Streamlit local dashboard.",
+    "deployment": "Single Windows development machine; recorded clips; local-only processing.",
+    "gpu_policy": "CPU-first. CUDA is unavailable on the owner's AMD system. Do not make CUDA a dependency. Evaluate ONNX Runtime CPU or OpenVINO only after baseline tests and with a measurable reason."
+  },
+  "pipeline_contracts": {
+    "static_video_pipeline": [
+      "Video file -> PyAV frame iterator with PTS/time base -> normalized frame records.",
+      "Frame -> vehicle detector adapter -> normalized detections (class, confidence, xyxy, frame timestamp).",
+      "Detections -> ByteTrack adapter -> track IDs and per-track observations.",
+      "For selected track observations -> plate detector -> normalized plate crops.",
+      "Each plate crop -> AwirosOCRAdapter and FastPlateOCRAdapter during bake-off; production configuration selects one model version only after gate approval.",
+      "OCR observations -> validation/normalization without silently rewriting uncertain characters -> confidence-aware temporal vote -> plate result or UNKNOWN.",
+      "Track ground-contact point -> calibrated image-to-road homography -> trajectory fit or virtual-gate crossing times -> static camera speed measurement, only when calibration is valid.",
+      "Normalized speed measurement + track/time context -> association engine -> association status.",
+      "Vehicle, plate, speed, association and evidence -> event validator -> SQLite and local evidence storage -> Streamlit."
+    ],
+    "fixed_radar_replay_pipeline": [
+      "Read timestamped CSV/JSONL radar measurements through FixedRadarReplayProvider.",
+      "Normalize units, direction, quality, sensor ID and measurement timestamp.",
+      "Associate measurement with video track(s) using configured timing and sensor field-of-view/geometry; no implicit track ID from real sensors.",
+      "Mark source as FIXED_RADAR_REPLAY and is_simulated=true."
+    ],
+    "handheld_lidar_replay_pipeline": [
+      "Read timestamped LiDAR replay records through HandheldLidarReplayProvider.",
+      "Use timestamp, range, direction, target-lock status where available, and calibrated boresight/crosshair geometry.",
+      "Exactly one eligible track intersecting the calibrated aim region may be a confirmed candidate; zero or multiple candidates must be unconfirmed/review-required.",
+      "Never infer association using nearest bounding-box centre alone.",
+      "Mark source as HANDHELD_LIDAR_REPLAY and is_simulated=true."
+    ],
+    "ocr_bakeoff_pipeline": [
+      "Create a frozen plate-crop dataset with immutable crop IDs and verified ground-truth strings.",
+      "Run both OCR adapters on identical image bytes, same preprocessing policy where applicable, and same CPU environment where dependencies permit.",
+      "If dependency conflicts prevent side-by-side import, use isolated local virtual environments as benchmark runners that read the same dataset and emit the same normalized JSONL schema. This is an offline evaluation mechanism, not a microservice architecture.",
+      "Measure exact-match accuracy, character error rate, single-row vs double-row accuracy, abstention behavior, latency and peak memory.",
+      "Store per-sample raw output, normalized output, confidence if available, model/package version and execution environment."
+    ]
+  },
+  "model_policy": {
+    "vehicle_detector": {
+      "candidate": "IISc AIM UVH-26 DAMO-YOLO-T, majority-voting (MV) checkpoint",
+      "repository": "https://huggingface.co/iisc-aim/UVH-26",
+      "checkpoint_relative_path": "weights/DAMO-YOLO-T/UVH-26-MV-DAMO-YOLO-T.pth",
+      "revision_policy": "Resolve and pin an immutable Hugging Face revision/commit before download. Never rely on an unpinned main branch in a reproducible run.",
+      "license_note": "The UVH-26 repository reports Apache-2.0 for its repository, models, weights and configs, while its model card separately notes underlying YOLO-family provenance/licensing caveats. Verify the exact DAMO codebase, dependencies, checkpoint provenance and commercial-use rights before any external/proprietary deployment.",
+      "class_policy": "Read uvh_classes.txt from the same pinned revision. Build an explicit class map to IVIS canonical classes. Never assume a fixed class order or silently map unknown categories."
+    },
+    "plate_detector": {
+      "candidate": "Open Image Models YOLOv9-t-384 license-plate model",
+      "repository": "https://github.com/ankandrew/open-image-models",
+      "status": "UNVERIFIED_CANDIDATE",
+      "requirements": [
+        "Verify exact model card and weights provenance",
+        "Verify model and training-data licence",
+        "Verify output class labels and preprocessing",
+        "Benchmark plate recall on Indian industrial clips",
+        "Record immutable model identifier/hash"
+      ]
+    },
+    "ocr_candidates": [
+      {
+        "name": "Awiros-ANPR-OCR",
+        "repository": "https://huggingface.co/Awiros/anpr-ocr",
+        "framework": "PaddlePaddle / PP-OCRv5-derived",
+        "reported_repository_license": "Apache-2.0",
+        "status": "BAKE_OFF_CANDIDATE",
+        "note": "Model card reports 37.3M parameters and 98.42% overall accuracy on its own held-out validation set; latency is reported on an NVIDIA RTX 3090 and must not be used as a laptop performance estimate."
+      },
+      {
+        "name": "FastPlateOCR",
+        "repository": "https://github.com/ankandrew/fast-plate-ocr",
+        "documentation": "https://ankandrew.github.io/fast-plate-ocr/latest/",
+        "reported_package_license": "MIT",
+        "status": "BAKE_OFF_CANDIDATE",
+        "note": "Framework accepts cropped plate images and offers ONNX Runtime inference. Exact pretrained model selection and suitability for Indian plate formats must be verified; do not assume a global model is India-optimised."
+      }
+    ],
+    "model_switch_rule": "Never replace a model by editing code ad hoc. Update config/model_registry.json, docs/MODEL_REGISTRY.md, docs/DECISIONS.md and docs/HANDOVER.md; retain old model records and benchmark reports; run the affected stage tests and downstream contract tests before marking the new model active."
+  },
+  "data_contracts": {
+    "frame_record": [
+      "session_id",
+      "frame_index",
+      "pts",
+      "time_base_num",
+      "time_base_den",
+      "timestamp_seconds",
+      "image_bgr"
+    ],
+    "detection": [
+      "frame_index",
+      "timestamp_seconds",
+      "class_id",
+      "class_name_raw",
+      "canonical_vehicle_class",
+      "confidence",
+      "bbox_xyxy"
+    ],
+    "track_observation": [
+      "session_id",
+      "track_id",
+      "frame_index",
+      "timestamp_seconds",
+      "canonical_vehicle_class",
+      "bbox_xyxy",
+      "ground_contact_point_xy",
+      "detection_confidence"
+    ],
+    "plate_observation": [
+      "session_id",
+      "track_id",
+      "frame_index",
+      "crop_id",
+      "crop_path",
+      "detector_confidence",
+      "bbox_in_vehicle_or_frame",
+      "ocr_model_id",
+      "raw_text",
+      "normalized_text",
+      "ocr_confidence",
+      "timestamp_seconds"
+    ],
+    "speed_measurement": [
+      "measurement_id",
+      "timestamp_utc_or_video_time",
+      "video_time_ms",
+      "speed_kmh",
+      "range_m_nullable",
+      "direction_nullable",
+      "source_type",
+      "sensor_id_nullable",
+      "quality_nullable",
+      "is_simulated",
+      "target_lock_status_nullable"
+    ],
+    "vehicle_event": [
+      "event_id",
+      "session_id",
+      "operating_mode",
+      "video_source_id",
+      "camera_id_nullable",
+      "site_id_nullable",
+      "zone_id_nullable",
+      "track_id_nullable",
+      "vehicle_class_nullable",
+      "plate_text_nullable",
+      "plate_text_raw_nullable",
+      "plate_confidence_nullable",
+      "speed_kmh_nullable",
+      "speed_source",
+      "speed_uncertainty_kmh_nullable",
+      "speed_limit_kmh_nullable",
+      "is_violation_nullable",
+      "is_simulated",
+      "direction_nullable",
+      "measurement_timestamp_nullable",
+      "video_time_ms_nullable",
+      "calibration_id_nullable",
+      "sensor_id_nullable",
+      "sensor_measurement_id_nullable",
+      "association_status",
+      "evidence_vehicle_image_nullable",
+      "evidence_plate_image_nullable",
+      "review_status",
+      "model_versions_json",
+      "created_at"
+    ]
+  },
+  "enums": {
+    "operating_mode": [
+      "STATIC_CAMERA",
+      "DYNAMIC_HANDHELD_REPLAY"
+    ],
+    "speed_source": [
+      "STATIC_HOMOGRAPHY",
+      "STATIC_GATE",
+      "FIXED_RADAR_REPLAY",
+      "HANDHELD_LIDAR_REPLAY",
+      "PHYSICAL_SENSOR",
+      "NONE"
+    ],
+    "association_status": [
+      "CONFIRMED",
+      "REVIEW_REQUIRED",
+      "UNCONFIRMED",
+      "NOT_APPLICABLE"
+    ],
+    "review_status": [
+      "PENDING",
+      "ACCEPTED",
+      "REJECTED",
+      "NOT_REQUIRED"
+    ],
+    "plate_result": "Valid normalized plate candidate or UNKNOWN; preserve all raw OCR outputs."
+  },
+  "implementation_phases": [
+    {
+      "id": "P0",
+      "name": "Repository baseline and environment",
+      "goal": "Create stable repository skeleton, configuration, logging, typed contracts, docs and test harness.",
+      "deliverables": [
+        "Project skeleton",
+        "Pinned Python environment",
+        "Configuration validation",
+        "Structured logging",
+        "pytest baseline",
+        "README and AGENTS instructions"
+      ],
+      "exit_gate": "Fresh environment setup works from documented commands; import/lint/type/basic tests pass; no model download required."
+    },
+    {
+      "id": "P1",
+      "name": "Video ingestion and timestamp correctness",
+      "goal": "Decode recorded videos through PyAV and produce deterministic frame records.",
+      "deliverables": [
+        "VideoSource interface",
+        "PyAV reader",
+        "PTS/time-base handling",
+        "frame sampling preview",
+        "video metadata report"
+      ],
+      "exit_gate": "Unit tests prove monotonic timestamps for supported inputs, correct duration handling, explicit errors for missing/invalid PTS and reproducible frame indexes. Do not continue if timing contract is broken."
+    },
+    {
+      "id": "P2",
+      "name": "Vehicle detection with UVH-26 DAMO-YOLO-T",
+      "goal": "Load the pinned DAMO-YOLO-T checkpoint and produce normalized vehicle detections on video frames.",
+      "deliverables": [
+        "VehicleDetector interface",
+        "DAMO adapter",
+        "pinned weights/config/class labels",
+        "class mapping",
+        "visualized sample output",
+        "CPU benchmark"
+      ],
+      "exit_gate": "Model loads on CPU; class mapping is verified; sample inference works; labeled mini-validation report includes precision/recall or AP where feasible, false positives, missed vehicles, latency and RAM. All outputs use common detection schema."
+    },
+    {
+      "id": "P3",
+      "name": "Vehicle tracking with ByteTrack",
+      "goal": "Assign per-session vehicle IDs across detected frames.",
+      "deliverables": [
+        "Tracker interface",
+        "ByteTrack adapter",
+        "track observation schema",
+        "track visualizer",
+        "ID/fragmentation metrics"
+      ],
+      "exit_gate": "Track IDs persist on test clips; no duplicate IDs within a frame; track records align with frame timestamps; failure cases and metrics documented."
+    },
+    {
+      "id": "P4",
+      "name": "Plate detection and OCR bake-off",
+      "goal": "Produce plate crops for tracked vehicles and compare Awiros OCR with FastPlateOCR.",
+      "deliverables": [
+        "PlateDetector interface and selected candidate",
+        "PlateCrop record schema",
+        "Awiros adapter",
+        "FastPlateOCR adapter",
+        "frozen crop evaluation set",
+        "benchmark report",
+        "temporal-voting module"
+      ],
+      "exit_gate": "Same frozen crops are evaluated by both OCR systems; exact-match, CER, one-row/two-row, abstention, latency and memory are reported; selected OCR is recorded only after evidence review. Plate-detector recall is evaluated separately from OCR-on-perfect-crops."
+    },
+    {
+      "id": "P5",
+      "name": "Speed-provider interfaces and static camera calibration",
+      "goal": "Implement static-camera speed experiments without coupling speed calculation to detection architecture.",
+      "deliverables": [
+        "SpeedProvider interface",
+        "StaticVideoSpeedProvider",
+        "calibration data model",
+        "homography transform",
+        "ground-contact point estimator",
+        "trajectory fit and/or virtual gates",
+        "independent ground-truth comparison"
+      ],
+      "exit_gate": "Synthetic geometry tests pass; calibration is validated on surveyed points; speed results are compared against independent reference measurements; uncertainty/limitations are reported. No accuracy claim without results."
+    },
+    {
+      "id": "P6",
+      "name": "Fixed radar and handheld LiDAR replay + association",
+      "goal": "Ingest simulated sensor readings and associate them to vehicle tracks using timing and geometry.",
+      "deliverables": [
+        "CSV/JSONL replay readers",
+        "normalized sensor measurement schema",
+        "association engine",
+        "crosshair/boresight calibration representation",
+        "ambiguity handling",
+        "multi-vehicle test scenarios"
+      ],
+      "exit_gate": "Known test cases correctly associate; ambiguous/no-target cases are review-required or unconfirmed; no nearest-centre-only shortcut; all replay events visibly marked simulated."
+    },
+    {
+      "id": "P7",
+      "name": "Event engine, SQLite and evidence storage",
+      "goal": "Combine outputs into validated event records and persist evidence.",
+      "deliverables": [
+        "EventService",
+        "SQLite schema and migrations",
+        "evidence writer",
+        "event repository",
+        "export JSON/CSV",
+        "event validation"
+      ],
+      "exit_gate": "Schema constraints and referential links pass; every event records source/model versions and simulated status; evidence files resolve; no silent overwrite of prior evidence."
+    },
+    {
+      "id": "P8",
+      "name": "Streamlit dashboard and end-to-end integration",
+      "goal": "Provide a local UI for clip processing, events, evidence and review.",
+      "deliverables": [
+        "Streamlit pages",
+        "clip/session selection",
+        "processing status",
+        "vehicle/plate/speed evidence view",
+        "review workflow",
+        "simulated-data warning"
+      ],
+      "exit_gate": "Fresh local run can process a demo clip end-to-end; UI never labels replay data as physical; manual-review states are visible; integration regression tests pass."
+    },
+    {
+      "id": "P9",
+      "name": "Release hardening and technical report",
+      "goal": "Reproduce the build and publish limitations, results and handover context.",
+      "deliverables": [
+        "Full test report",
+        "benchmark tables",
+        "model registry final state",
+        "known limitations",
+        "setup guide",
+        "handover update",
+        "demo dataset instructions"
+      ],
+      "exit_gate": "A clean checkout follows setup docs; all required tests pass; benchmark provenance and model versions are captured; no unsupported enforcement-grade claims."
+    }
+  ],
+  "quality_gates": {
+    "global_rule": "Implement one phase at a time. Run that phase's tests and inspect results before starting the next phase. If a gate fails, stop, diagnose, fix and rerun. Do not build around failing components or mark stages complete from mocks alone.",
+    "provisional_targets_not_claims": {
+      "camera_speed_mae_kmh": 2.0,
+      "camera_speed_p95_abs_error_kmh": 4.0,
+      "plate_exact_match_on_human_readable_samples": 0.85,
+      "wrong_plate_marked_certain_rate_max": 0.02,
+      "sensor_association_accuracy_unambiguous_only": 0.95,
+      "peak_memory_gb": 6.0,
+      "processing_time_multiple_of_clip_duration": 3.0,
+      "note": "These are provisional audit targets, not achieved results and not enforcement-grade specifications. Establish a baseline first, stratify by operating conditions and report both successes and failures. Do not block initial implementation solely because provisional targets are unmet; report gap and obtain an explicit decision."
+    },
+    "minimum_test_protocol": [
+      "Use separate train/dev/test or calibration/validation/test material. Split by original video/session, not by randomly splitting adjacent frames.",
+      "Keep a frozen benchmark set and never tune thresholds on the final test set.",
+      "For OCR, target at least 200 labelled Indian plate crops, including at least 50 two-row plates where available; if fewer exist, disclose sample count and do not generalize.",
+      "Report metrics by plate layout, vehicle class, lighting, blur, angle, occlusion and distance where labels permit.",
+      "Measure CPU throughput, per-stage latency, total clip processing time, peak process RAM and model load time on the owner's laptop.",
+      "Test empty input, corrupt files, missing timestamps, low confidence, duplicate detections, overlapping vehicles, ambiguous sensor aim and missing evidence paths.",
+      "Use independent speed ground truth for speed tests; GPS logger data may itself have measurement uncertainty. Record the reference instrument and uncertainty."
+    ]
+  },
+  "safety_privacy_and_deployment_guardrails": [
+    "V1 must use lawful, permissioned and appropriately redacted sample footage. Do not assume the developer has permission to process plant CCTV or personal vehicle-registration data.",
+    "Do not place prototype hardware in hazardous/classified plant areas. Any future installation requires site EHS/electrical approval and applicable hazardous-area equipment certification.",
+    "Do not generate challans, fines or automated enforcement decisions. Event flags are prototype review indicators only.",
+    "Keep evidence local by default; document retention, deletion and access controls before any field pilot.",
+    "Do not upload video, plate images or sensor data to cloud APIs unless the user explicitly authorizes it and privacy/legal review permits it.",
+    "Never represent simulated replay data as physical sensor readings or physical sensor validation.",
+    "Never infer uncertain plate characters into a confident output. Use UNKNOWN or REVIEW_REQUIRED."
+  ],
+  "agent_operating_rules": [
+    "Read AGENTS.md, README.md, docs/ARCHITECTURE.md, docs/IMPLEMENTATION_PLAN.md, docs/MODEL_REGISTRY.md and docs/HANDOVER.md before coding.",
+    "Follow the architecture in these documents as a project contract. Do not silently substitute a new framework, model or architecture.",
+    "Before modifying an existing repository, inspect its structure and git status. Preserve valid work and ask no questions that can be answered from the repository/docs.",
+    "At the start of each phase, state scope, files to change, tests to run and exit criteria.",
+    "Implement only the current phase, run tests, inspect errors and benchmark results, then update the docs and phase status.",
+    "Do not claim a phase is passed unless the tests actually ran and results are recorded.",
+    "Never download multi-gigabyte datasets or model files without checking disk space and informing the user; download only the required pinned checkpoint.",
+    "Do not silently change public data contracts. Version a contract change and update tests, schemas and handover docs.",
+    "When a model is replaced, use the model-switch protocol and preserve reproducibility of previous runs.",
+    "Keep code beginner-readable, typed where useful, modular, documented and testable. Avoid premature abstractions and hidden magic."
+  ],
+  "deliverables": [
+    "Working code for each completed phase",
+    "Unit, integration and contract tests",
+    "A phase test report with command, environment, pass/fail and key metrics",
+    "Model registry with exact model identifiers, revisions, hashes, licences and active status",
+    "Benchmark reports for detection, tracking, OCR, speed and association",
+    "README, AGENTS.md, architecture and handover documentation kept current",
+    "Known limitations and next recommended phase"
+  ],
+  "definition_of_done": [
+    "The implemented phase meets its exit gate with recorded evidence.",
+    "Tests are repeatable from a clean documented environment.",
+    "Model IDs/revisions and package versions are recorded.",
+    "No mock result is represented as real model performance.",
+    "No replay sensor data is represented as physical measurement.",
+    "Docs and handover state match the actual repository state."
+  ],
+  "first_agent_action": "Inspect the existing repository and git status. Read all project instructions. Do not start model inference immediately. Complete P0 first, propose a concise P0 file plan, then implement P0 and run its exit-gate tests. Proceed sequentially only after passing the gate."
+}

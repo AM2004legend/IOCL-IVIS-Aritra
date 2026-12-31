@@ -1,0 +1,26 @@
+# IVIS V1 default configuration (local, CPU-first)
+# Do not enable CUDA or commit secrets/private footage paths here.
+
+app:
+  name: "IVIS"
+  environment: "local"
+
+paths:
+  data_dir: "data"
+  evidence_dir: "data/evidence"
+  database_path: "data/ivis.db"
+  weights_dir: "weights"
+  model_registry_path: "config/model_registry.json"
+
+runtime:
+  device: "cpu"
+  log_level: "INFO"
+  log_format: "text"
+  operating_mode: "STATIC_CAMERA"
+  speed_limit_kmh: null
+
+# Active model IDs remain null in P0 until each phase gate verifies provenance and benchmarks.
+models:
+  vehicle_detector: null
+  plate_detector: null
+  plate_ocr: null

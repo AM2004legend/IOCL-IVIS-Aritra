@@ -1,0 +1,47 @@
+# Python & virtual environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+
+# Secrets & local environment
+.env
+.env.*
+*.pem
+*.key
+
+# Private data, footage, plate images, evidence & local databases
+data/raw/*
+!data/raw/.gitkeep
+data/evidence/*
+!data/evidence/.gitkeep
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# Model weights & checkpoints (never commit large weights to Git)
+weights/*
+!weights/.gitkeep
+*.pth
+*.pt
+*.onnx
+*.safetensors
+*.bin
+*.pdiparams
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

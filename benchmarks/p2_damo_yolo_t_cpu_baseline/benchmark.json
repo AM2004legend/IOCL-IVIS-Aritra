@@ -1,0 +1,49 @@
+{
+  "run_id": "p2_damo_yolo_t_cpu_baseline",
+  "date": "2026-12-31",
+  "phase": "P2",
+  "model_id": "vehicle.damo_yolo_t.uvh26.mv.v1",
+  "repository_url": "https://huggingface.co/iisc-aim/UVH-26",
+  "repository_revision": "4a22412775adb6f97f22735647afee976b4638a0",
+  "damo_source_url": "https://github.com/tinyvision/DAMO-YOLO",
+  "damo_source_revision": "319572eef367340267ab6ab8ae253527a71d7c3a",
+  "checkpoint_sha256": "751776e35dbd1f2ff61241910aaa70b8afee79751b3473275bdfc221ab23f5c6",
+  "license_uvh26": "Apache-2.0",
+  "license_damo_yolo": "Apache-2.0",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.6",
+    "device": "cpu",
+    "torch": "2.16.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "numpy": "2.6.0",
+    "av": "19.1.0",
+    "opencv": "5.1.0"
+  },
+  "benchmark_input": {
+    "type": "synthetic_blank_640x360_bgr",
+    "warmup_runs": 1,
+    "timed_runs": 10,
+    "infer_size": [
+      640,
+      640
+    ],
+    "conf_threshold": 0.25,
+    "note": "Measures CPU throughput/RAM only. No real labelled road/plant footage is present yet, so precision/recall/AP are NOT measured in this run."
+  },
+  "metrics": {
+    "model_load_seconds": 0.86,
+    "mean_latency_ms": 255.81,
+    "p50_latency_ms": 233.45,
+    "p95_latency_ms": 398.71,
+    "fps_cpu": 3.91,
+    "rss_before_load_mb": 298.0,
+    "rss_after_load_mb": 422.0,
+    "rss_after_infer_mb": 419.7,
+    "blank_frame_detections": 0
+  },
+  "limitations": [
+    "Labelled road/industrial evaluation (precision, recall, AP, false positives, missed vehicles) is NOT RUN yet because no permissioned real footage exists in data/raw/.",
+    "Benchmark ran on a synthetic 640x360 frame; real frames with many vehicles may have slightly higher post-processing/NMS time."
+  ]
+}

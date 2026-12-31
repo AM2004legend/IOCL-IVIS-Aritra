@@ -1,0 +1,58 @@
+# Changelog
+
+All notable project and model changes are recorded here. Keep entries newest first.
+
+## 2026-12-31 — P4 Plate detection and OCR bake-off (harness & provenance ready; real bake-off pending)
+
+- Verified and pinned `Awiros/anpr-ocr` (`eadbc5ae...`, Apache-2.0, `model.safetensors` 149.4 MB), `ankandrew/open-image-models` (`f22000e0...`, MIT code), and `ankandrew/fast-plate-ocr` (`ff341b6c...`, MIT code) in `config/model_registry.json`.
+- Implemented `src/ivis/plates/` (`normalization.py`, `temporal_vote.py`, `manifest.py`, `evaluator.py`, `adapters.py`).
+- Added `tests/test_plates_p4.py` (`5 passed in 0.31s`).
+- Real 200-crop Indian plate bake-off and plate-detector recall eval are NOT RUN yet; no OCR winner is selected.
+
+## 2026-12-31 — P3 ByteTrack static-camera tracking (PASS on contracts/synthetic scenarios)
+
+- Implemented dependency-free pure-NumPy `ByteTrackTracker` in `src/ivis/tracking/bytetrack.py` (8-state constant-velocity Kalman filter, two-stage high/low-confidence IoU matching, LOST track re-activation, session-scoped IDs, monotonic timestamp enforcement, bottom-centre `ground_contact_point_xy`).
+- Implemented OpenCV debug overlay (`src/ivis/tracking/overlay.py`) and tracking diagnostics (`src/ivis/tracking/metrics.py`).
+- Added `tests/test_tracking_bytetrack.py` covering single vehicle, low-confidence drop, short occlusion recovery, crossing paths (0 ID switches, 0 fragmentations, no duplicate IDs/frame), multi-class, empty frames, session reset, and overlay rendering.
+- Verified `53 passed in 15.11s` and fixed 1 line-length lint issue in `tests/test_tracking_bytetrack.py`.
+
+## 2026-12-31 — P2 UVH-26 DAMO-YOLO-T vehicle detection (CPU runtime verified; real-footage eval pending)
+
+- Pinned `iisc-aim/UVH-26` commit `4a22412775adb6f97f22735647afee976b4638a0` (Apache-2.0) and `tinyvision/DAMO-YOLO` commit `319572eef367340267ab6ab8ae253527a71d7c3a` (Apache-2.0).
+- Downloaded only needed files (`UVH-26-MV-DAMO-YOLO-T.pth`, `damo_yolo_t.yml`, `uvh_classes.txt`) into gitignored `weights/uvh26_damo_yolo_t/` and recorded SHA256 digests in `config/model_registry.json`.
+- Installed CPU-only `torch 2.16.0+cpu`, `torchvision 0.29.2+cpu`, and minimal DAMO runtime deps (`easydict`, `loguru`, `Pillow`, `tabulate`, `tqdm`, `omegaconf`, `psutil`, `thop`).
+- Implemented `src/ivis/perception/class_map.py` (14 UVH-26 classes → IVIS canonical classes) and `src/ivis/perception/damo_yolo_adapter.py` (`DamoyoloUVH26Detector` implementing `VehicleDetector`).
+- Added `tests/test_perception_damo.py` and verified real checkpoint SHA256, `strict=True` load, deterministic output, bbox bounds, confidence range, and class mapping (`47 passed in 13.55s`, `ruff` clean).
+- Recorded CPU baseline in `benchmarks/p2_damo_yolo_t_cpu_baseline/benchmark.json` (load 0.86 s, mean 255.81 ms / 3.91 FPS, p50 233.45 ms, p95 398.71 ms, RSS 298 → 422 MB).
+- Note: labelled real road/plant footage evaluation is NOT RUN yet (no clips in `data/raw/`).
+
+## 2026-12-31 — P1 Video ingestion and timestamp correctness (PASS)
+
+- Installed `video` extra: `av 19.1.0`, `numpy 2.6.0`, `opencv-python-headless 5.1.0.95`.
+- Implemented `src/ivis/video/timestamps.py` (`compute_timestamp_seconds`, `estimate_fallback_timestamp_seconds`, `validate_monotonic_timestamps`).
+- Implemented `src/ivis/video/pyav_source.py` (`PyAVVideoSource` matching `VideoSource` Protocol) preserving native PTS/time base, failing loudly on missing/non-monotonic PTS by default, supporting explicitly flagged fallback mode (`timestamp_is_fallback=True`, invalid for calibrated speed), deterministic `frame_index`, `sample_step`, and metadata extraction.
+- Added `tests/test_video_pyav.py` covering CFR MP4, VFR MKV, nonzero `start_pts`, `sample_step`, missing PTS (strict/fallback), non-monotonic PTS, and missing/corrupt clip errors.
+- Verified P1 exit gate: `44 passed in 1.13s` (0 warnings), `ruff check src tests` clean.
+
+## 2026-12-31 — P0 Repository baseline and environment (PASS)
+
+- Organized existing specification docs into `docs/` and `config/model_registry.json` to match `AGENTS.md` paths (kept `AGENTS.md` at repo root).
+- Created `README.md`, `.gitignore`, `pyproject.toml`, and `configs/default.yaml`.
+- Implemented `src/ivis/domain/` (enums, exception hierarchy, validated canonical dataclasses with serialization, and 9 module-boundary `Protocol` interfaces).
+- Implemented `src/ivis/config/loader.py` (YAML config and `model_registry.json` validation enforcing CPU-first policy).
+- Implemented `src/ivis/observability/logging.py` (structured JSON and text formatters).
+- Added stub packages for P1–P8 (`video`, `perception`, `tracking`, `plates`, `speed`, `association`, `events`, `storage`, `ui`).
+- Created Python 3.12.6 `.venv` with `PyYAML`, `pytest`, and `ruff`.
+- Verified P0 exit gate: `35 passed in 0.36s`, `ruff check src tests` clean.
+
+## 2026-12-31 — Initial specification pack
+
+- Established IVIS V1 software-prototype scope.
+- Fixed modular-monolith architecture and CPU-first hardware assumptions.
+- Selected UVH-26 DAMO-YOLO-T as initial vehicle-detector candidate.
+- Defined ByteTrack for fixed-camera V1 tracking.
+- Defined separate plate detector and Awiros-vs-FastPlateOCR bake-off.
+- Defined shared speed-provider and sensor-association interfaces.
+- Created staged P0–P9 implementation plan with stop/go test gates.
+- Created model registry, model switch protocol, architecture and handover docs.
+- No implementation or benchmark results are claimed yet.
