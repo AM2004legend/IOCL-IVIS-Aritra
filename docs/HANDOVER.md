@@ -56,7 +56,7 @@ IVIS is a local Python software prototype for industrial vehicle monitoring. V1 
 - [ ] P5 Static camera speed (partial: homography, held-out reprojection, ground-contact trajectory speed, MAD outlier rejection, direction, virtual-gate cross-check verified on synthetic geometry; **independent ground-truth speed comparison NOT RUN** — remains experimental)
 - [x] P6 Sensor replay + association (PASS — 2026-12-31: CSV/JSONL replay readers, `is_simulated=True`, forbidden `track_id` guard, conservative aim-region/range/direction/target-lock association verified)
 - [x] P7 Events + SQLite + evidence (PASS — 2026-12-31: migrations, FK orphan guard, duplicate ID guard, CHECK constraints, immutable `LocalEvidenceStore`, `EventService`, JSON/CSV exports verified)
-- [ ] P8 Streamlit + E2E integration
+- [x] P8 Streamlit + E2E integration (PASS — 2026-12-31: thin `DashboardService` + Streamlit app, full synthetic E2E pipeline test, empty state, simulation banner & review workflow verified)
 - [ ] P9 Release report + reproducible handover
 
 Do not tick a phase until its documented exit gate passes and test evidence is linked.
@@ -69,6 +69,32 @@ Do not tick a phase until its documented exit gate passes and test evidence is l
 4. At session end, update this file with actual phase, commit, tests, metrics, blockers and next action.
 
 ## Latest session update
+
+```text
+Date/time: 2026-12-31 10:56 IST
+Agent/model: Antigravity (Gemini Helium)
+Git commit: Not initialized (no .git directory in workspace)
+Phase worked on: P8 — Streamlit dashboard and end-to-end integration
+Files changed:
+  - Added src/ivis/ui/service.py, app.py
+  - Updated src/ivis/ui/__init__.py
+  - Added tests/test_e2e_integration_p8.py
+Commands/tests run:
+  - .\.venv\Scripts\python.exe -m pip install -e ".[dev,video,ui]"
+  - .\.venv\Scripts\pytest.exe tests/test_e2e_integration_p8.py -v
+  - .\.venv\Scripts\ruff.exe check src tests
+Results and metrics:
+  - Installed streamlit 1.69.0
+  - test_e2e_integration_p8.py: 2 passed in 1.35s; ruff: All checks passed!
+  - E2E verified: PyAV clip -> ByteTrack -> HandheldLidarReplayProvider (no track_id) -> ConservativeAssociator (1 CONFIRMED violation, 1 REVIEW_REQUIRED ambiguity) -> LocalEvidenceStore -> SQLite -> DashboardService KPIs/filter/review/JSON export; all replay events preserved is_simulated=True
+Known failures/blockers:
+  - Live browser visual smoke-check of `streamlit run src/ivis/ui/app.py` was not executed in headless CLI; service layer and E2E pipeline are verified.
+Docs updated: README.md, docs/HANDOVER.md, docs/CHANGELOG.md
+Gate status: PASS
+Exact next action: Proceed to P9 (full test suite run, release/handover report, final limitations & demo run instructions).
+```
+
+## Previous session update
 
 ```text
 Date/time: 2026-12-31 10:53 IST

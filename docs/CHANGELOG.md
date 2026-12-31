@@ -2,6 +2,12 @@
 
 All notable project and model changes are recorded here. Keep entries newest first.
 
+## 2026-12-31 — P8 Streamlit dashboard and E2E integration (PASS)
+
+- Installed `streamlit 1.69.0` via `ui` extra.
+- Implemented thin `DashboardService` (`src/ivis/ui/service.py`) and local Streamlit dashboard (`src/ivis/ui/app.py`) with simulation warning banner, filters, KPIs, evidence viewer, review workflow, and JSON export.
+- Added `tests/test_e2e_integration_p8.py` covering empty state and full E2E pipeline (`PyAV → ByteTrack → HandheldLidarReplay → ConservativeAssociator → EvidenceStore → SQLite → DashboardService → export`) with `is_simulated=True` preserved end-to-end (`2 passed in 1.35s`, `ruff` clean).
+
 ## 2026-12-31 — P7 Events, SQLite and evidence storage (PASS)
 
 - Implemented `src/ivis/storage/evidence.py` (`LocalEvidenceStore` with content-hashed unique relative paths, overwrite refusal, and traversal guards).
